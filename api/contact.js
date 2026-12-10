@@ -153,7 +153,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true })
   }
 
-  if (isGibberish(name) || isGibberish(thema) || isGibberish(nachricht) || looksLikeFakeCompanyName(nachricht)) {
+  if (isGibberish(name) || isGibberish(thema) || isGibberish(nachricht) || looksLikeFakeCompanyName(nachricht) || isAdSpam(name, [name, thema, nachricht].join(' '))) {
     // Silent success, same as honeypot/timing rejection — no hint to the bot that it
     // was specifically the content that got it caught.
     return res.status(200).json({ ok: true })
@@ -183,4 +183,15 @@ export default async function handler(req, res) {
     console.error('Resend error:', err)
     return res.status(500).json({ error: 'Mail send failed' })
   }
+}
+
+// Werbe-Spam über Kontaktformulare (z. B. "Tan-Through-Bikinis", Dez. 2026):
+// Name ohne einen einzigen Buchstaben (z. B. "999999999") oder ein Link im Text.
+// Funktionsdeklaration am Dateiende ist gehoistet und überall nutzbar.
+function isAdSpam(name, text) {
+  const n = String(name || '').trim();
+  if (n && !/\p{L}/u.test(n)) return true;
+  const t = String(text || '').toLowerCase();
+  if (/https?:\/\/|www\.|\b[a-z0-9-]+\.(store|shop|online|site|xyz|top|click|link)\b/.test(t)) return true;
+  return ['tanthroughswim.store', 'keemail.me'].some(d => t.includes(d));
 }
